@@ -7,7 +7,7 @@ from threads_upload import upload_threads
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Jalankan antrean jadwal posting Threads")
+    parser = argparse.ArgumentParser(description="Jalankan antrean jadwal posting Threads (dual-post)")
     parser.add_argument("--queue", default="threads_queue.json", help="Path ke file threads_queue.json")
     parser.add_argument("--token-env", default="THREADS_TOKEN_EMIND", help="Nama env var token")
     args = parser.parse_args()
@@ -37,14 +37,17 @@ def main():
         if now >= publish_at:
             print(f"Memposting antrean Threads: {item.get('id', 'tanpa-id')}...")
             try:
-                post_id = upload_threads(
+                res = upload_threads(
                     token=token,
                     text=item.get("text", ""),
+                    reply_text=item.get("reply_text"),
                     video_url=item.get("video_url"),
                     image_url=item.get("image_url"),
                 )
                 item["status"] = "published"
-                item["post_id"] = post_id
+                item["post_id"] = res["post_id"]
+                if res.get("reply_id"):
+                    item["reply_id"] = res["reply_id"]
                 item["published_at"] = now.isoformat()
                 updated = True
             except Exception as e:

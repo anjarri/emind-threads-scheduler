@@ -50,22 +50,19 @@ def wait_until_finished(creation_id: str, token: str, timeout_sec: int = 180):
     raise TimeoutError("Timeout menunggu Threads memproses media.")
 
 
-def upload_threads(
+def _publish_single(
+    th_user_id: str,
     token: str,
     text: str = "",
     video_url: str = None,
     image_url: str = None,
+    reply_to_id: str = None,
 ) -> str:
-    if not text and not video_url and not image_url:
-        raise ValueError("Harus mengisi minimal text, video_url, atau image_url")
-
-    me = api_request("GET", "/me", params={"fields": "id,username"}, token=token)
-    th_user_id = me["id"]
-    print(f"Akun Threads terhubung: @{me.get('username', th_user_id)}")
-
     params = {}
     if text:
         params["text"] = text[:500]
+    if reply_to_id:
+        params["reply_to_id"] = reply_to_id
     if video_url:
         params["media_type"] = "VIDEO"
         params["video_url"] = video_url
@@ -88,16 +85,53 @@ def upload_threads(
         params={"creation_id": creation_id},
         token=token,
     )
-    post_id = published["id"]
-    print(f"BERHASIL tayang di Threads! Post ID: {post_id}")
-    return post_id
+    return published["id"]
+
+
+def upload_threads(
+    token: str,
+    text: str = "",
+    reply_text: str = None,
+    video_url: str = None,
+    image_url: str = None,
+) -> dict:
+    if not text and not video_url and not image_url:
+        raise ValueError("Harus mengisi minimal text, video_url, atau image_url")
+
+    me = api_request("GET", "/me", params={"fields": "id,username"}, token=token)
+    th_user_id = me["id"]
+    print(f"Akun Threads terhubung: @{me.get('username', th_user_id)}")
+
+    post_id = _publish_single(
+        th_user_id=th_user_id,
+        token=token,
+        text=text,
+        video_url=video_url,
+        image_url=image_url,
+    )
+    print(f"BERHASIL tayang di Threads (Post 1)! Post ID: {post_id}")
+
+    result = {"post_id": post_id}
+    if reply_text:
+        time.sleep(2)
+        reply_id = _publish_single(
+            th_user_id=th_user_id,
+            token=token,
+            text=reply_text,
+            reply_to_id=post_id,
+        )
+        print(f"BERHASIL tayang di Threads (Reply / Post 2)! Post ID: {reply_id}")
+        result["reply_id"] = reply_id
+
+    return result
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Upload postingan/video ke Threads via Meta Threads Graph API")
-    parser.add_argument("--video-url", help="URL publik HTTPS video MP4")
-    parser.add_argument("--image-url", help="URL publik HTTPS gambar JPG/PNG")
-    parser.add_argument("--text", default="", help="Teks Threads (maks 500 karakter)")
+    parser = argparse.ArgumentParser(description="Upload postingan teks / dual-post ke Threads via Meta Threads Graph API")
+    parser.add_argument("--text", default="", help="Teks Post 1 Threads (maks 500 karakter)")
+    parser.add_argument("--reply-text", default="", help="Teks Reply / Post 2 Threads (maks 500 karakter)")
+    parser.add_argument("--video-url", help="Opsional: URL publik HTTPS video MP4")
+    parser.add_argument("--image-url", help="Opsional: URL publik HTTPS gambar JPG/PNG")
     parser.add_argument("--token-env", default="THREADS_TOKEN_EMIND", help="Nama env var token")
     args = parser.parse_args()
 
@@ -109,6 +143,7 @@ if __name__ == "__main__":
     upload_threads(
         token=token,
         text=args.text,
+        reply_text=args.reply_text or None,
         video_url=args.video_url,
         image_url=args.image_url,
     )
