@@ -28,7 +28,8 @@
     "text": "Baru sadar nggak, suara dengung AC atau gesekan baju di kulitmu baru kerasa pas kamu fokusin sekarang?\n\nSebenarnya sinyal itu masuk terus, tapi sengaja diblokir otak sebelum sempat kamu sadari. Dalam psikologi, filter otomatis ini disebut Sensory Gating.\n\nKalau gerbang ini mati, semua detak jam, bisikan, dan cahaya bakal berebut masuk bersamaan sampai kamu kelelahan total dalam hitungan menit.",
     "reply_text": "Simulasi visual apa yang terjadi kalau filter otak ini mati ada di video ini:\nhttps://youtu.be/nPnzE-0D7a0",
     "publish_at": "2026-12-18T07:00:00+07:00",
-    "status": "pending"
+    "status": "pending",
+    "last_error": "Threads API Error 400: {\"error\":{\"message\":\"The requested resource does not exist\",\"code\":24,\"type\":\"OAuthException\",\"error_subcode\":4279009,\"is_transient\":false,\"error_user_msg\":\"The media with id 18113089856040032 cannot be found.\",\"error_user_title\":\"Media Not Found\",\"fbtrace_id\":\"AQdR6baa3Cjkwj-NTqfiP2I\"}}"
   },
   {
     "id": "threads-false-consensus-01",
