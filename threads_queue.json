@@ -28,8 +28,11 @@
     "text": "Baru sadar nggak, suara dengung AC atau gesekan baju di kulitmu baru kerasa pas kamu fokusin sekarang?\n\nSebenarnya sinyal itu masuk terus, tapi sengaja diblokir otak sebelum sempat kamu sadari. Dalam psikologi, filter otomatis ini disebut Sensory Gating.\n\nKalau gerbang ini mati, semua detak jam, bisikan, dan cahaya bakal berebut masuk bersamaan sampai kamu kelelahan total dalam hitungan menit.",
     "reply_text": "Simulasi visual apa yang terjadi kalau filter otak ini mati ada di video ini:\nhttps://youtu.be/nPnzE-0D7a0",
     "publish_at": "2026-12-18T07:00:00+07:00",
-    "status": "pending",
-    "last_error": "Threads API Error 400: {\"error\":{\"message\":\"The requested resource does not exist\",\"code\":24,\"type\":\"OAuthException\",\"error_subcode\":4279009,\"is_transient\":false,\"error_user_msg\":\"The media with id 18113099375040032 cannot be found.\",\"error_user_title\":\"Media Not Found\",\"fbtrace_id\":\"Ags6c0UTLJ2-1dIq-sSV3oP\"}}"
+    "status": "published",
+    "last_error": "Threads API Error 400: {\"error\":{\"message\":\"The requested resource does not exist\",\"code\":24,\"type\":\"OAuthException\",\"error_subcode\":4279009,\"is_transient\":false,\"error_user_msg\":\"The media with id 18113099375040032 cannot be found.\",\"error_user_title\":\"Media Not Found\",\"fbtrace_id\":\"Ags6c0UTLJ2-1dIq-sSV3oP\"}}",
+    "post_id": "18026116937929580",
+    "reply_id": "18178351519459641",
+    "published_at": "2026-12-18T02:40:19.622049+00:00"
   },
   {
     "id": "threads-false-consensus-01",
