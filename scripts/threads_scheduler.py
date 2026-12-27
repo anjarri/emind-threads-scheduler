@@ -41,6 +41,7 @@ def main():
                     token=token,
                     text=item.get("text", ""),
                     reply_text=item.get("reply_text"),
+                    reply2_text=item.get("reply2_text"),
                     video_url=item.get("video_url"),
                     image_url=item.get("image_url"),
                 )
@@ -48,6 +49,8 @@ def main():
                 item["post_id"] = res["post_id"]
                 if res.get("reply_id"):
                     item["reply_id"] = res["reply_id"]
+                if res.get("reply2_id"):
+                    item["reply2_id"] = res["reply2_id"]
                 item["published_at"] = now.isoformat()
                 updated = True
             except Exception as e:

@@ -92,6 +92,7 @@ def upload_threads(
     token: str,
     text: str = "",
     reply_text: str = None,
+    reply2_text: str = None,
     video_url: str = None,
     image_url: str = None,
 ) -> dict:
@@ -123,13 +124,25 @@ def upload_threads(
         print(f"BERHASIL tayang di Threads (Reply / Post 2)! Post ID: {reply_id}")
         result["reply_id"] = reply_id
 
+        if reply2_text:
+            time.sleep(2)
+            reply2_id = _publish_single(
+                th_user_id=th_user_id,
+                token=token,
+                text=reply2_text,
+                reply_to_id=reply_id,
+            )
+            print(f"BERHASIL tayang di Threads (Reply ke Post 2 / Post 3)! Post ID: {reply2_id}")
+            result["reply2_id"] = reply2_id
+
     return result
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Upload postingan teks / dual-post ke Threads via Meta Threads Graph API")
+    parser = argparse.ArgumentParser(description="Upload postingan teks / utas ke Threads via Meta Threads Graph API")
     parser.add_argument("--text", default="", help="Teks Post 1 Threads (maks 500 karakter)")
     parser.add_argument("--reply-text", default="", help="Teks Reply / Post 2 Threads (maks 500 karakter)")
+    parser.add_argument("--reply2-text", default="", help="Teks Reply ke Post 2 / Post 3 Threads (maks 500 karakter)")
     parser.add_argument("--video-url", help="Opsional: URL publik HTTPS video MP4")
     parser.add_argument("--image-url", help="Opsional: URL publik HTTPS gambar JPG/PNG")
     parser.add_argument("--token-env", default="THREADS_TOKEN_EMIND", help="Nama env var token")
@@ -144,6 +157,7 @@ if __name__ == "__main__":
         token=token,
         text=args.text,
         reply_text=args.reply_text or None,
+        reply2_text=args.reply2_text or None,
         video_url=args.video_url,
         image_url=args.image_url,
     )
