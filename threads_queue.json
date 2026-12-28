@@ -88,7 +88,8 @@
     "reply_text": "Ego bikin orang sibuk menutupi kekurangan supaya tetap terlihat pintar. Begitu rasa malu salah dikecilkan, setiap kegagalan berubah jadi bahan bakar untuk naik kelas.",
     "reply2_text": "Pola pikir yang membedakan orang yang mentok dan terus berkembang diulas di buku Mindset:\ns.shopee.co.id/gSBAYxWa6",
     "publish_at": "2026-12-28T12:00:00+07:00",
-    "status": "pending"
+    "status": "pending",
+    "last_error": "Threads API Error 400: {\"error\":{\"message\":\"The requested resource does not exist\",\"code\":24,\"type\":\"OAuthException\",\"error_subcode\":4279009,\"is_transient\":false,\"error_user_msg\":\"The media with id 18116066867040032 cannot be found.\",\"error_user_title\":\"Media Not Found\",\"fbtrace_id\":\"A8WrQc2BCiAZ3y5SBVnod6s\"}}"
   },
   {
     "id": "threads-rumus-indistractable-01",
