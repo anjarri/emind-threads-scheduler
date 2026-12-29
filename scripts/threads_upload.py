@@ -72,7 +72,31 @@ def _publish_single(
     else:
         params["media_type"] = "TEXT"
 
-    container = api_request("POST", f"/{th_user_id}/threads", params=params, token=token)
+    retry_delays = [6, 10, 15, 20, 30] if reply_to_id else [5, 10]
+    container = None
+    last_err = None
+    for attempt in range(len(retry_delays) + 1):
+        try:
+            container = api_request("POST", f"/{th_user_id}/threads", params=params, token=token)
+            break
+        except RuntimeError as e:
+            last_err = e
+            err_str = str(e)
+            is_retryable = (
+                "4279009" in err_str
+                or "Media Not Found" in err_str
+                or "does not exist" in err_str
+                or "Threads API Error 5" in err_str
+            )
+            if is_retryable and attempt < len(retry_delays):
+                delay = retry_delays[attempt]
+                print(f"Parent post belum siap di Threads API, coba lagi dalam {delay} detik... (percobaan {attempt + 1})")
+                time.sleep(delay)
+                continue
+            raise
+    if container is None:
+        raise last_err
+
     creation_id = container["id"]
     print(f"Container Threads dibuat: {creation_id}")
 
@@ -95,37 +119,53 @@ def upload_threads(
     reply2_text: str = None,
     video_url: str = None,
     image_url: str = None,
+    existing_post_id: str = None,
+    existing_reply_id: str = None,
+    progress_cb=None,
 ) -> dict:
-    if not text and not video_url and not image_url:
+    if not text and not video_url and not image_url and not existing_post_id:
         raise ValueError("Harus mengisi minimal text, video_url, atau image_url")
 
     me = api_request("GET", "/me", params={"fields": "id,username"}, token=token)
     th_user_id = me["id"]
     print(f"Akun Threads terhubung: @{me.get('username', th_user_id)}")
 
-    post_id = _publish_single(
-        th_user_id=th_user_id,
-        token=token,
-        text=text,
-        video_url=video_url,
-        image_url=image_url,
-    )
-    print(f"BERHASIL tayang di Threads (Post 1)! Post ID: {post_id}")
-
-    result = {"post_id": post_id}
-    if reply_text:
-        time.sleep(2)
-        reply_id = _publish_single(
+    result = {}
+    if existing_post_id:
+        post_id = existing_post_id
+        print(f"Melanjutkan utas dari Post 1 yang sudah tayang: {post_id}")
+    else:
+        post_id = _publish_single(
             th_user_id=th_user_id,
             token=token,
-            text=reply_text,
-            reply_to_id=post_id,
+            text=text,
+            video_url=video_url,
+            image_url=image_url,
         )
-        print(f"BERHASIL tayang di Threads (Reply / Post 2)! Post ID: {reply_id}")
+        print(f"BERHASIL tayang di Threads (Post 1)! Post ID: {post_id}")
+    result["post_id"] = post_id
+    if progress_cb:
+        progress_cb(result)
+
+    if reply_text:
+        if existing_reply_id:
+            reply_id = existing_reply_id
+            print(f"Melanjutkan utas dari Post 2 yang sudah tayang: {reply_id}")
+        else:
+            time.sleep(6)
+            reply_id = _publish_single(
+                th_user_id=th_user_id,
+                token=token,
+                text=reply_text,
+                reply_to_id=post_id,
+            )
+            print(f"BERHASIL tayang di Threads (Reply / Post 2)! Post ID: {reply_id}")
         result["reply_id"] = reply_id
+        if progress_cb:
+            progress_cb(result)
 
         if reply2_text:
-            time.sleep(2)
+            time.sleep(6)
             reply2_id = _publish_single(
                 th_user_id=th_user_id,
                 token=token,
@@ -134,6 +174,8 @@ def upload_threads(
             )
             print(f"BERHASIL tayang di Threads (Reply ke Post 2 / Post 3)! Post ID: {reply2_id}")
             result["reply2_id"] = reply2_id
+            if progress_cb:
+                progress_cb(result)
 
     return result
 

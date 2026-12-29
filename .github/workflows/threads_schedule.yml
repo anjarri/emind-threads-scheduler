@@ -2,7 +2,7 @@ name: Threads Auto Scheduler
 
 on:
   schedule:
-    - cron: "0 * * * *" # Jalan otomatis setiap jam
+    - cron: "5,20,35,50 * * * *" # Jalan otomatis setiap 15 menit di menit non-puncak
   workflow_dispatch:
 
 jobs:
