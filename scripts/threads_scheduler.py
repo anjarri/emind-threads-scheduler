@@ -6,6 +6,19 @@ from datetime import datetime, timezone
 from threads_upload import upload_threads
 
 
+def save_queue(queue_path: str, queue: list):
+    with open(queue_path, "w", encoding="utf-8") as f:
+        json.dump(queue, f, indent=2, ensure_ascii=False)
+
+
+def _content_signature(item: dict) -> tuple[str, str, str]:
+    return (
+        (item.get("text") or "").strip(),
+        (item.get("reply_text") or "").strip(),
+        (item.get("reply2_text") or "").strip(),
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description="Jalankan antrean jadwal posting Threads (dual-post)")
     parser.add_argument("--queue", default="threads_queue.json", help="Path ke file threads_queue.json")
@@ -27,22 +40,48 @@ def main():
     now = datetime.now(timezone.utc)
     updated = False
 
+    published_ids = {
+        item.get("id")
+        for item in queue
+        if item.get("status") == "published" and item.get("id")
+    }
+    published_signatures = {
+        _content_signature(item)
+        for item in queue
+        if item.get("status") == "published" and (item.get("text") or "").strip()
+    }
+
     for item in queue:
         if item.get("status") != "pending":
             continue
+
+        item_id = item.get("id")
+        sig = _content_signature(item)
+        if (item_id and item_id in published_ids) or (sig[0] and sig in published_signatures):
+            print(f"Melewati antrean duplikat yang sudah pernah tayang: {item_id or 'tanpa-id'}")
+            item["status"] = "skipped_duplicate"
+            item["last_error"] = "Skipped: duplicate of an already published item in queue."
+            updated = True
+            save_queue(args.queue, queue)
+            continue
+
         publish_at = datetime.fromisoformat(item["publish_at"])
         if publish_at.tzinfo is None:
             publish_at = publish_at.replace(tzinfo=timezone.utc)
 
         if now >= publish_at:
-            print(f"Memposting antrean Threads: {item.get('id', 'tanpa-id')}...")
+            print(f"Memposting antrean Threads: {item_id or 'tanpa-id'}...")
 
             def on_progress(res_so_far):
                 nonlocal updated
+                changed = False
                 for key in ("post_id", "reply_id", "reply2_id"):
                     if res_so_far.get(key) and item.get(key) != res_so_far[key]:
                         item[key] = res_so_far[key]
-                        updated = True
+                        changed = True
+                if changed:
+                    updated = True
+                    save_queue(args.queue, queue)
 
             try:
                 res = upload_threads(
@@ -54,6 +93,7 @@ def main():
                     image_url=item.get("image_url"),
                     existing_post_id=item.get("post_id"),
                     existing_reply_id=item.get("reply_id"),
+                    existing_reply2_id=item.get("reply2_id"),
                     progress_cb=on_progress,
                 )
                 item["status"] = "published"
@@ -64,15 +104,20 @@ def main():
                     item["reply2_id"] = res["reply2_id"]
                 item.pop("last_error", None)
                 item["published_at"] = now.isoformat()
+                if item_id:
+                    published_ids.add(item_id)
+                if sig[0]:
+                    published_signatures.add(sig)
                 updated = True
+                save_queue(args.queue, queue)
             except Exception as e:
-                print(f"Gagal memposting {item.get('id')}: {e}", file=sys.stderr)
+                print(f"Gagal memposting {item_id}: {e}", file=sys.stderr)
                 item["last_error"] = str(e)
                 updated = True
+                save_queue(args.queue, queue)
 
     if updated:
-        with open(args.queue, "w", encoding="utf-8") as f:
-            json.dump(queue, f, indent=2, ensure_ascii=False)
+        save_queue(args.queue, queue)
         print("threads_queue.json diperbarui.")
     else:
         print("Belum ada jadwal Threads yang jatuh tempo.")
