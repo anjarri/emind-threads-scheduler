@@ -123,6 +123,7 @@ def _next_slots(queue: list, count: int, now_wib: datetime) -> list[datetime]:
 
 
 def _call_gemini(api_key: str, prompt: str, model: str = "gemini-3.5-flash-lite") -> list[dict]:
+    import time
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
@@ -131,21 +132,35 @@ def _call_gemini(api_key: str, prompt: str, model: str = "gemini-3.5-flash-lite"
             "responseMimeType": "application/json",
         },
     }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Gemini API Error {e.code}: {body}") from e
-
-    text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-    return json.loads(text)
+    body_bytes = json.dumps(payload).encode("utf-8")
+    delays = [5, 10, 20]
+    last_err = None
+    for attempt in range(len(delays) + 1):
+        req = urllib.request.Request(
+            url,
+            data=body_bytes,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            return json.loads(text)
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="replace")
+            last_err = RuntimeError(f"Gemini API Error {e.code}: {err_body}")
+            if e.code in (429, 500, 502, 503, 504) and attempt < len(delays):
+                time.sleep(delays[attempt])
+                continue
+            raise last_err from e
+        except (urllib.error.URLError, TimeoutError) as e:
+            last_err = e
+            if attempt < len(delays):
+                time.sleep(delays[attempt])
+                continue
+            raise
+    raise last_err
 
 
 def _slugify(value: str) -> str:
