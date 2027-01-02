@@ -22,6 +22,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Autopilot Queue Refill
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 scripts/autopilot.py --queue threads_queue.json --min-pending 3 --target-pending 6
+
       - name: Run Threads Scheduler
         env:
           THREADS_TOKEN_EMIND: ${{ secrets.THREADS_TOKEN_EMIND }}
